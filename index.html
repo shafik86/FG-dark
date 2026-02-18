@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmGuard Controller</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-card: #111827;
+            --bg-card-hover: #1a2332;
+            --border-subtle: rgba(255,255,255,0.06);
+            --accent-green: #22c55e;
+            --accent-green-glow: rgba(34,197,94,0.25);
+            --accent-red: #ef4444;
+            --accent-red-glow: rgba(239,68,68,0.25);
+            --accent-amber: #f59e0b;
+            --accent-amber-glow: rgba(245,158,11,0.2);
+            --accent-blue: #3b82f6;
+            --accent-blue-glow: rgba(59,130,246,0.2);
+            --accent-cyan: #06b6d4;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #475569;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtle grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 0 16px 100px;
+        }
+
+        /* Top Header */
+        .top-header {
+            padding: 20px 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--accent-green), #15803d);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 15px var(--accent-green-glow);
+        }
+
+        .brand-text {
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.3px;
+        }
+
+        .brand-text span {
+            color: var(--accent-green);
+        }
+
+        .connection-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(34,197,94,0.1);
+            border: 1px solid rgba(34,197,94,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+        }
+
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--accent-green-glow); }
+            50% { opacity: 0.7; box-shadow: 0 0 0 6px transparent; }
+        }
+
+        /* Device Info Card */
+        .device-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .device-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .device-id {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .device-status {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-online {
+            background: rgba(34,197,94,0.15);
+            color: var(--accent-green);
+        }
+
+        .device-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 10px 0;
+            background: rgba(255,255,255,0.02);
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin: 24px 0 12px;
+            padding-left: 2px;
+        }
+
+        /* Control Cards */
+        .control-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .control-card:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .control-card.active {
+            border-color: rgba(34,197,94,0.3);
+            box-shadow: 0 0 30px rgba(34,197,94,0.05);
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .control-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .control-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .icon-siren {
+            background: rgba(239,68,68,0.1);
+            color: var(--accent-red);
+        }
+
+        .icon-siren.active-icon {
+            background: rgba(239,68,68,0.2);
+            box-shadow: 0 0 20px var(--accent-red-glow);
+        }
+
+        .icon-strobe {
+            background: rgba(245,158,11,0.1);
+            color: var(--accent-amber);
+        }
+
+        .icon-strobe.active-icon {
+            background: rgba(245,158,11,0.2);
+            box-shadow: 0 0 20px var(--accent-amber-glow);
+        }
+
+        .icon-motion {
+            background: rgba(59,130,246,0.1);
+            color: var(--accent-blue);
+        }
+
+        .icon-motion.active-icon {
+            background: rgba(59,130,246,0.2);
+            box-shadow: 0 0 20px var(--accent-blue-glow);
+        }
+
+        .icon-solar {
+            background: rgba(245,158,11,0.1);
+            color: var(--accent-amber);
+        }
+
+        .control-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .control-desc {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            cursor: pointer;
+        }
+
+        .toggle-switch input {
+            display: none;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: #1e293b;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: #475569;
+            border-radius: 50%;
+            top: 2px;
+            left: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            box-shadow: 0 0 15px var(--accent-green-glow);
+        }
+
+        .toggle-switch input:checked + .toggle-slider::before {
+            transform: translateX(21px);
+            background: white;
+        }
+
+        /* Siren Group */
+        .siren-group {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 10px;
+        }
+
+        .siren-group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .siren-group-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .siren-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .siren-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .siren-btn:hover {
+            background: rgba(255,255,255,0.04);
+        }
+
+        .siren-btn.siren-on {
+            border-color: rgba(239,68,68,0.4);
+            background: rgba(239,68,68,0.08);
+        }
+
+        .siren-label {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .siren-side {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .siren-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #1e293b;
+            transition: all 0.3s ease;
+        }
+
+        .siren-btn.siren-on .siren-dot {
+            background: var(--accent-red);
+            box-shadow: 0 0 8px var(--accent-red-glow);
+        }
+
+        /* Solar Panel Card */
+        .solar-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 10px;
+        }
+
+        .solar-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .solar-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .solar-stat {
+            padding: 12px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+        }
+
+        .solar-stat-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .solar-stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--accent-amber);
+            margin-top: 4px;
+        }
+
+        .solar-stat-value.green { color: var(--accent-green); }
+        .solar-stat-value.cyan { color: var(--accent-cyan); }
+
+        /* Battery Bar */
+        .battery-bar-container {
+            margin-top: 12px;
+        }
+
+        .battery-bar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .battery-label {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        .battery-percent {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .battery-bar {
+            height: 6px;
+            background: #1e293b;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .battery-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-green), #4ade80);
+            border-radius: 3px;
+            transition: width 0.8s ease;
+        }
+
+        /* Master Controls */
+        .master-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .master-btn {
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .master-btn:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .btn-arm {
+            border-color: rgba(34,197,94,0.3);
+            color: var(--accent-green);
+        }
+
+        .btn-arm:hover {
+            background: rgba(34,197,94,0.1);
+            box-shadow: 0 0 20px var(--accent-green-glow);
+        }
+
+        .btn-arm.armed {
+            background: var(--accent-green);
+            color: #000;
+            border-color: var(--accent-green);
+        }
+
+        .btn-panic {
+            border-color: rgba(239,68,68,0.3);
+            color: var(--accent-red);
+        }
+
+        .btn-panic:hover {
+            background: rgba(239,68,68,0.1);
+            box-shadow: 0 0 20px var(--accent-red-glow);
+        }
+
+        .btn-panic.panic-active {
+            background: var(--accent-red);
+            color: white;
+            border-color: var(--accent-red);
+            animation: panicPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes panicPulse {
+            0%, 100% { box-shadow: 0 0 15px var(--accent-red-glow); }
+            50% { box-shadow: 0 0 30px rgba(239,68,68,0.4); }
+        }
+
+        /* Motion Sensor Detail */
+        .motion-detail {
+            margin-top: 10px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .motion-log {
+            max-height: 120px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #1e293b transparent;
+        }
+
+        .motion-log-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .log-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            flex-shrink: 0;
+        }
+
+        .log-dot.alert { background: var(--accent-red); }
+
+        .log-time {
+            color: var(--text-muted);
+            min-width: 55px;
+        }
+
+        /* Toast notification */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .fg-toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.82rem;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .fg-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast-icon {
+            font-size: 16px;
+        }
+
+        /* Motion detected animation */
+        @keyframes motionDetect {
+            0% { border-color: rgba(59,130,246,0.5); }
+            50% { border-color: rgba(59,130,246,0.2); }
+            100% { border-color: rgba(59,130,246,0.5); }
+        }
+
+        .motion-detected {
+            animation: motionDetect 1.5s ease-in-out infinite;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="app-container">
+
+    <!-- Header -->
+    <div class="top-header">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+                <div class="brand-text">Farm<span>Guard</span></div>
+            </div>
+        </div>
+        <div class="connection-badge">
+            <div class="pulse-dot"></div>
+            <span id="connStatus">ESP32 Connected</span>
+        </div>
+    </div>
+
+    <!-- Device Info -->
+    <div class="device-card">
+        <div class="device-header">
+            <div>
+                <div class="device-name">FG-Unit-001</div>
+                <div class="device-id">MAC: A4:CF:12:8B:3E:01</div>
+            </div>
+            <div class="device-status status-online" id="deviceStatus">ONLINE</div>
+        </div>
+        <div class="device-stats">
+            <div class="stat-item">
+                <div class="stat-value" id="uptimeVal">04:32</div>
+                <div class="stat-label">Uptime</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="wifiSignal">-42dB</div>
+                <div class="stat-label">WiFi</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="tempVal">34°C</div>
+                <div class="stat-label">Temp</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sirens Section -->
+    <div class="section-title">Siren Control</div>
+    <div class="siren-group">
+        <div class="siren-group-header">
+            <div class="siren-group-left">
+                <div class="control-icon icon-siren" id="sirenGroupIcon">
+                    <i class="bi bi-megaphone-fill"></i>
+                </div>
+                <div>
+                    <div class="control-name">Sirens</div>
+                    <div class="control-desc">4x Single Tone Siren</div>
+                </div>
+            </div>
+            <label class="toggle-switch" title="All Sirens">
+                <input type="checkbox" id="allSirens" onchange="toggleAllSirens(this.checked)">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+        <div class="siren-grid">
+            <div class="siren-btn" id="siren1" onclick="toggleSiren(1)">
+                <div>
+                    <div class="siren-label">Siren 1</div>
+                    <div class="siren-side">Left</div>
+                </div>
+                <div class="siren-dot"></div>
+            </div>
+            <div class="siren-btn" id="siren2" onclick="toggleSiren(2)">
+                <div>
+                    <div class="siren-label">Siren 2</div>
+                    <div class="siren-side">Left</div>
+                </div>
+                <div class="siren-dot"></div>
+            </div>
+            <div class="siren-btn" id="siren3" onclick="toggleSiren(3)">
+                <div>
+                    <div class="siren-label">Siren 3</div>
+                    <div class="siren-side">Right</div>
+                </div>
+                <div class="siren-dot"></div>
+            </div>
+            <div class="siren-btn" id="siren4" onclick="toggleSiren(4)">
+                <div>
+                    <div class="siren-label">Siren 4</div>
+                    <div class="siren-side">Right</div>
+                </div>
+                <div class="siren-dot"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Strobe Light -->
+    <div class="section-title">Lighting</div>
+    <div class="control-card" id="strobeCard">
+        <div class="control-row">
+            <div class="control-left">
+                <div class="control-icon icon-strobe" id="strobeIcon">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                </div>
+                <div>
+                    <div class="control-name">Strobe Light</div>
+                    <div class="control-desc">High-intensity flash deterrent</div>
+                </div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="strobeToggle" onchange="toggleStrobe(this.checked)">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Motion Sensor -->
+    <div class="section-title">Detection</div>
+    <div class="control-card" id="motionCard">
+        <div class="control-row">
+            <div class="control-left">
+                <div class="control-icon icon-motion" id="motionIcon">
+                    <i class="bi bi-broadcast-pin"></i>
+                </div>
+                <div>
+                    <div class="control-name">Motion Sensor</div>
+                    <div class="control-desc" id="motionStatus">Monitoring — No motion</div>
+                </div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="motionToggle" checked onchange="toggleMotion(this.checked)">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+        <div class="motion-detail">
+            <div class="motion-log" id="motionLog">
+                <div class="motion-log-item">
+                    <div class="log-dot"></div>
+                    <span class="log-time">14:32</span>
+                    <span>Sensor initialized</span>
+                </div>
+                <div class="motion-log-item">
+                    <div class="log-dot alert"></div>
+                    <span class="log-time">14:35</span>
+                    <span>Motion detected — Zone A</span>
+                </div>
+                <div class="motion-log-item">
+                    <div class="log-dot"></div>
+                    <span class="log-time">14:36</span>
+                    <span>All clear</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Solar & Power -->
+    <div class="section-title">Power System</div>
+    <div class="solar-card">
+        <div class="solar-header">
+            <div class="control-icon icon-solar">
+                <i class="bi bi-sun-fill"></i>
+            </div>
+            <div>
+                <div class="control-name">Solar Controller</div>
+                <div class="control-desc">Panel & Battery Monitor</div>
+            </div>
+        </div>
+        <div class="solar-stats">
+            <div class="solar-stat">
+                <div class="solar-stat-label">Panel Voltage</div>
+                <div class="solar-stat-value" id="panelVolt">18.4V</div>
+            </div>
+            <div class="solar-stat">
+                <div class="solar-stat-label">Panel Current</div>
+                <div class="solar-stat-value" id="panelAmp">1.2A</div>
+            </div>
+            <div class="solar-stat">
+                <div class="solar-stat-label">Battery Voltage</div>
+                <div class="solar-stat-value green" id="battVolt">12.8V</div>
+            </div>
+            <div class="solar-stat">
+                <div class="solar-stat-label">Load Power</div>
+                <div class="solar-stat-value cyan" id="loadPower">8.5W</div>
+            </div>
+        </div>
+        <div class="battery-bar-container">
+            <div class="battery-bar-header">
+                <span class="battery-label"><i class="bi bi-battery-charging"></i> Battery</span>
+                <span class="battery-percent" id="battPercent">87%</span>
+            </div>
+            <div class="battery-bar">
+                <div class="battery-fill" id="battFill" style="width: 87%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Master Controls -->
+    <div class="master-controls">
+        <button class="master-btn btn-arm" id="armBtn" onclick="toggleArm()">
+            <i class="bi bi-shield-lock"></i>
+            <span>ARM SYSTEM</span>
+        </button>
+        <button class="master-btn btn-panic" id="panicBtn" onclick="togglePanic()">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span>PANIC</span>
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // State management
+    const state = {
+        sirens: [false, false, false, false],
+        strobe: false,
+        motion: true,
+        armed: false,
+        panic: false
+    };
+
+    // ESP32 API base URL (change this to your ESP32 IP)
+    const ESP32_URL = 'http://192.168.4.1';
+
+    // Send command to ESP32
+    async function sendCommand(endpoint, value) {
+        try {
+            // Uncomment below when connecting to real ESP32
+            // const res = await fetch(`${ESP32_URL}/${endpoint}?state=${value ? 1 : 0}`);
+            // const data = await res.json();
+            console.log(`[CMD] ${endpoint} → ${value}`);
+            return true;
+        } catch (err) {
+            console.error('ESP32 Error:', err);
+            showToast('Connection lost!', 'error');
+            return false;
+        }
+    }
+
+    // Siren Controls
+    function toggleSiren(num) {
+        const idx = num - 1;
+        state.sirens[idx] = !state.sirens[idx];
+        const el = document.getElementById(`siren${num}`);
+        el.classList.toggle('siren-on', state.sirens[idx]);
+
+        const sides = ['Left', 'Left', 'Right', 'Right'];
+        const label = state.sirens[idx] ? 'ON' : 'OFF';
+        showToast(`Siren ${num} (${sides[idx]}) — ${label}`, state.sirens[idx] ? 'warning' : 'info');
+
+        sendCommand(`siren${num}`, state.sirens[idx]);
+        updateSirenGroupIcon();
+        updateAllSirensToggle();
+    }
+
+    function toggleAllSirens(on) {
+        state.sirens = [on, on, on, on];
+        for (let i = 1; i <= 4; i++) {
+            document.getElementById(`siren${i}`).classList.toggle('siren-on', on);
+        }
+        updateSirenGroupIcon();
+        showToast(on ? 'All sirens activated' : 'All sirens off', on ? 'warning' : 'info');
+        sendCommand('sirenAll', on);
+    }
+
+    function updateSirenGroupIcon() {
+        const anyOn = state.sirens.some(s => s);
+        document.getElementById('sirenGroupIcon').classList.toggle('active-icon', anyOn);
+    }
+
+    function updateAllSirensToggle() {
+        const allOn = state.sirens.every(s => s);
+        document.getElementById('allSirens').checked = allOn;
+    }
+
+    // Strobe Control
+    function toggleStrobe(on) {
+        state.strobe = on;
+        document.getElementById('strobeCard').classList.toggle('active', on);
+        document.getElementById('strobeIcon').classList.toggle('active-icon', on);
+        showToast(on ? 'Strobe light ON' : 'Strobe light OFF', on ? 'warning' : 'info');
+        sendCommand('strobe', on);
+    }
+
+    // Motion Sensor
+    function toggleMotion(on) {
+        state.motion = on;
+        document.getElementById('motionIcon').classList.toggle('active-icon', on);
+        document.getElementById('motionStatus').textContent = on ? 'Monitoring — No motion' : 'Sensor disabled';
+        showToast(on ? 'Motion sensor active' : 'Motion sensor disabled', on ? 'success' : 'info');
+        sendCommand('motion', on);
+    }
+
+    // ARM System
+    function toggleArm() {
+        state.armed = !state.armed;
+        const btn = document.getElementById('armBtn');
+        btn.classList.toggle('armed', state.armed);
+        btn.innerHTML = state.armed
+            ? '<i class="bi bi-shield-fill-check"></i><span>ARMED</span>'
+            : '<i class="bi bi-shield-lock"></i><span>ARM SYSTEM</span>';
+
+        if (state.armed) {
+            document.getElementById('motionToggle').checked = true;
+            toggleMotion(true);
+        }
+
+        showToast(state.armed ? 'System ARMED — All sensors active' : 'System disarmed', state.armed ? 'success' : 'info');
+        sendCommand('arm', state.armed);
+    }
+
+    // PANIC
+    function togglePanic() {
+        state.panic = !state.panic;
+        const btn = document.getElementById('panicBtn');
+        btn.classList.toggle('panic-active', state.panic);
+
+        if (state.panic) {
+            toggleAllSirens(true);
+            document.getElementById('allSirens').checked = true;
+            document.getElementById('strobeToggle').checked = true;
+            toggleStrobe(true);
+            showToast('🚨 PANIC MODE — All deterrents active!', 'error');
+        } else {
+            toggleAllSirens(false);
+            document.getElementById('allSirens').checked = false;
+            document.getElementById('strobeToggle').checked = false;
+            toggleStrobe(false);
+            showToast('Panic mode deactivated', 'info');
+        }
+
+        sendCommand('panic', state.panic);
+    }
+
+    // Toast notifications
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'fg-toast';
+
+        const icons = {
+            success: '<span class="toast-icon" style="color:var(--accent-green)"><i class="bi bi-check-circle-fill"></i></span>',
+            warning: '<span class="toast-icon" style="color:var(--accent-amber)"><i class="bi bi-exclamation-circle-fill"></i></span>',
+            error: '<span class="toast-icon" style="color:var(--accent-red)"><i class="bi bi-x-circle-fill"></i></span>',
+            info: '<span class="toast-icon" style="color:var(--accent-blue)"><i class="bi bi-info-circle-fill"></i></span>'
+        };
+
+        toast.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.add('show'));
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 2500);
+    }
+
+    // Simulate motion detection (for demo)
+    function simulateMotion() {
+        if (!state.motion) return;
+
+        const motionCard = document.getElementById('motionCard');
+        const motionStatus = document.getElementById('motionStatus');
+        const motionLog = document.getElementById('motionLog');
+
+        motionCard.classList.add('motion-detected');
+        document.getElementById('motionIcon').classList.add('active-icon');
+        motionStatus.textContent = 'Monitoring — Motion detected!';
+        motionStatus.style.color = 'var(--accent-red)';
+
+        const now = new Date();
+        const time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+        const logItem = document.createElement('div');
+        logItem.className = 'motion-log-item';
+        logItem.innerHTML = `
+            <div class="log-dot alert"></div>
+            <span class="log-time">${time}</span>
+            <span>Motion detected — Zone A</span>
+        `;
+        motionLog.appendChild(logItem);
+        motionLog.scrollTop = motionLog.scrollHeight;
+
+        showToast('Motion detected!', 'warning');
+
+        setTimeout(() => {
+            motionCard.classList.remove('motion-detected');
+            motionStatus.textContent = 'Monitoring — No motion';
+            motionStatus.style.color = '';
+        }, 3000);
+    }
+
+    // Simulate random motion every 15-30 seconds (demo only)
+    setInterval(() => {
+        if (state.motion && Math.random() > 0.5) {
+            simulateMotion();
+        }
+    }, 20000);
+
+    // Simulate solar data updates
+    setInterval(() => {
+        const pv = (17 + Math.random() * 3).toFixed(1);
+        const pa = (0.8 + Math.random() * 0.8).toFixed(1);
+        const bv = (12.2 + Math.random() * 1).toFixed(1);
+        const bp = Math.min(100, Math.max(0, Math.round((bv - 11) / 2.2 * 100)));
+        const lp = (6 + Math.random() * 5).toFixed(1);
+
+        document.getElementById('panelVolt').textContent = pv + 'V';
+        document.getElementById('panelAmp').textContent = pa + 'A';
+        document.getElementById('battVolt').textContent = bv + 'V';
+        document.getElementById('battPercent').textContent = bp + '%';
+        document.getElementById('battFill').style.width = bp + '%';
+        document.getElementById('loadPower').textContent = lp + 'W';
+    }, 5000);
+
+    // Uptime counter
+    let uptimeMinutes = 272;
+    setInterval(() => {
+        uptimeMinutes++;
+        const h = Math.floor(uptimeMinutes / 60).toString().padStart(2, '0');
+        const m = (uptimeMinutes % 60).toString().padStart(2, '0');
+        document.getElementById('uptimeVal').textContent = `${h}:${m}`;
+    }, 60000);
+</script>
+
+</body>
+</html>
